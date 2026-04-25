@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.tfstate
+*.tfstate.backup
+.terraform/
+tfplan
+backend.hcl
+terraform.tfvars.json
+.DS_Store

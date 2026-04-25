@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backstage
+  namespace: idp
+  labels:
+    app: backstage
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backstage
+  template:
+    metadata:
+      labels:
+        app: backstage
+    spec:
+      containers:
+        - name: backstage
+          image: simple-idp:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 7007
+              name: http
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: BACKSTAGE_BASE_URL
+              value: "http://localhost:7007"
+            - name: BACKSTAGE_BACKEND_URL
+              value: "http://localhost:7007"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: aws-credentials
+                  key: AWS_DEFAULT_REGION
+            - name: TERRAFORM_STATE_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: aws-credentials
+                  key: TERRAFORM_STATE_BUCKET
+            - name: TERRAFORM_MODULES_PATH
+              value: "/app/terraform/modules"
+            - name: TERRAFORM_MODULES_PATH
+              value: "/app/terraform/modules"
+          volumeMounts:
+            - name: app-config
+              mountPath: /app/app-config.production.yaml
+              subPath: app-config.production.yaml
+            - name: templates
+              mountPath: /app/templates
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 7007
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 7007
+            initialDelaySeconds: 60
+            periodSeconds: 30
+      volumes:
+        - name: app-config
+          configMap:
+            name: backstage-config
+        - name: templates
+          configMap:
+            name: backstage-templates

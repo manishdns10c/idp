@@ -1,0 +1,81 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: aws-s3-bucket
+  title: AWS S3 Bucket
+  description: Provision an AWS S3 bucket with standard security config (encryption, public access blocked)
+  tags:
+    - aws
+    - s3
+    - infrastructure
+spec:
+  owner: platform-team
+  type: resource
+
+  parameters:
+    - title: Bucket Details
+      required:
+        - bucketName
+        - environment
+        - owner
+      properties:
+        bucketName:
+          title: Bucket Name
+          type: string
+          description: Globally unique S3 bucket name (lowercase, hyphens only)
+          pattern: '^[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]$'
+          ui:autofocus: true
+        environment:
+          title: Environment
+          type: string
+          description: Target environment for this bucket
+          enum:
+            - dev
+            - staging
+            - production
+          enumNames:
+            - Development
+            - Staging
+            - Production
+          default: dev
+        owner:
+          title: Owner
+          type: string
+          description: Team or individual responsible for this bucket
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: Group
+        versioning:
+          title: Enable Versioning
+          type: boolean
+          description: Enable S3 object versioning (recommended for production)
+          default: false
+
+  steps:
+    - id: provision
+      name: Provision S3 Bucket
+      action: terraform:s3:create
+      input:
+        bucketName: ${{ parameters.bucketName }}
+        environment: ${{ parameters.environment }}
+        owner: ${{ parameters.owner }}
+        versioning: ${{ parameters.versioning }}
+
+    - id: register
+      name: Register in Catalog
+      action: catalog:register
+      input:
+        catalogInfoUrl: ${{ steps.provision.output.bucketArn }}
+        optional: true
+
+  output:
+    links:
+      - title: Bucket ARN
+        url: https://s3.console.aws.amazon.com/s3/buckets/${{ steps.provision.output.bucketName }}
+        icon: cloud
+    text:
+      - title: Bucket Name
+        content: ${{ steps.provision.output.bucketName }}
+      - title: Bucket ARN
+        content: ${{ steps.provision.output.bucketArn }}

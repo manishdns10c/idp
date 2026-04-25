@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-config
+  namespace: idp
+data:
+  app-config.production.yaml: |
+    app:
+      baseUrl: ${BACKSTAGE_BASE_URL}
+
+    backend:
+      baseUrl: ${BACKSTAGE_BACKEND_URL}
+      listen:
+        port: 7007
+        host: 0.0.0.0
+      database:
+        client: better-sqlite3
+        connection: ':memory:'
+      cors:
+        origin: ${BACKSTAGE_BASE_URL}
+        methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+        credentials: true
+
+    auth:
+      dangerouslyDisableDefaultAuthPolicy: true
+      providers:
+        guest:
+          dangerouslyAllowOutsideDevelopment: true
+
+    catalog:
+      rules:
+        - allow: [Component, System, API, Resource, Location, Template]
+      locations:
+        - type: file
+          target: /app/templates/template.yaml
+          rules:
+            - allow: [Template]
+
+    terraform:
+      stateBucket: ${TERRAFORM_STATE_BUCKET}
+      stateRegion: ${AWS_DEFAULT_REGION}
+      awsRegion: ${AWS_DEFAULT_REGION}
